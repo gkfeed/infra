@@ -233,6 +233,17 @@ CREATE TABLE public.schema_migrations (
 
 
 --
+-- Name: steam_wishlist_state; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.steam_wishlist_state (
+    feed_id integer NOT NULL,
+    observed_at timestamp with time zone,
+    games jsonb NOT NULL
+);
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -352,6 +363,14 @@ ALTER TABLE ONLY public.schema_migrations
 
 
 --
+-- Name: steam_wishlist_state steam_wishlist_state_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.steam_wishlist_state
+    ADD CONSTRAINT steam_wishlist_state_pkey PRIMARY KEY (feed_id);
+
+
+--
 -- Name: users users_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -466,6 +485,14 @@ ALTER TABLE ONLY public.refresh_tokens
 
 
 --
+-- Name: steam_wishlist_state steam_wishlist_state_feed_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.steam_wishlist_state
+    ADD CONSTRAINT steam_wishlist_state_feed_id_fkey FOREIGN KEY (feed_id) REFERENCES public.feed(id) ON DELETE CASCADE;
+
+
+--
 -- Name: webauthn_credentials webauthn_credentials_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -490,4 +517,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260911093048'),
     ('20260927071753'),
     ('20261012101552'),
-    ('20261103072958');
+    ('20261103072958'),
+    ('20261130104252');
