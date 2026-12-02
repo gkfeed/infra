@@ -90,6 +90,21 @@ log_message() {
 	logger -t gkfeed-postgres-backup -- "$level: $message" 2>/dev/null || true
 }
 
+spool_available_bytes() {
+	if spool_usage=$(df -Pk "$BACKUP_SPOOL_DIR"); then
+		available_kib=$(printf '%s\n' "$spool_usage" | awk 'NR == 2 { print $4 }')
+		case "$available_kib" in
+		*[!0-9]* | '') ;;
+		*)
+			printf '%s\n' "$((available_kib * 1024))"
+			return 0
+			;;
+		esac
+	fi
+	log_message ERROR "could not read free space for $BACKUP_SPOOL_DIR"
+	return 1
+}
+
 write_curl_config() {
 	endpoint=$1
 	printf 'url = "%s/bot%s/%s"\n' \
@@ -244,14 +259,7 @@ for backup_dir in "$pending_dir"/*; do
 done
 
 current_step='checking spool free space'
-available_kib=$(df -Pk "$BACKUP_SPOOL_DIR" | awk 'NR == 2 { print $4 }')
-case "$available_kib" in
-*[!0-9]* | '')
-	log_message ERROR "could not read free space for $BACKUP_SPOOL_DIR"
-	exit 1
-	;;
-esac
-available_bytes=$((available_kib * 1024))
+available_bytes=$(spool_available_bytes)
 if [ "$available_bytes" -lt "$BACKUP_MIN_FREE_BYTES" ]; then
 	log_message ERROR "less than $BACKUP_MIN_FREE_BYTES bytes free in $BACKUP_SPOOL_DIR"
 	exit 1
@@ -301,13 +309,27 @@ docker run --rm --user "$(id -u):$(id -g)" \
 dump_bytes=$(wc -c <"$dump_path" | tr -d ' ')
 dump_sha256=$(sha256sum "$dump_path" | awk '{ print $1 }')
 
-current_step='preparing Telegram payloads'
 if [ "$dump_bytes" -gt "$BACKUP_PART_BYTES" ]; then
+	current_step='checking spool free space before splitting'
+	# Strip leading zeros before using the configured size in shell arithmetic.
+	part_bytes=$(awk -v bytes="$BACKUP_PART_BYTES" 'BEGIN { sub(/^0+/, "", bytes); print bytes }')
+	part_count=$(((dump_bytes - 1) / part_bytes + 1))
+	block_bytes=$(stat -f -c %S -- "$BACKUP_SPOOL_DIR")
+	# Allow one block per part for rounding and 64 MiB for metadata and other writes.
+	required_bytes=$((dump_bytes + part_count * block_bytes + 64 * 1024 * 1024))
+	available_bytes=$(spool_available_bytes)
+	if [ "$available_bytes" -lt "$required_bytes" ]; then
+		log_message ERROR "splitting a $dump_bytes-byte dump requires $required_bytes bytes free in $BACKUP_SPOOL_DIR, only $available_bytes bytes available"
+		exit 1
+	fi
+
+	current_step='splitting the custom dump'
 	split -d -a 4 -b "$BACKUP_PART_BYTES" -- \
 		"$dump_path" "$work_dir/$dump_name.part-"
 	rm -f -- "$dump_path"
 fi
 
+current_step='preparing Telegram payloads'
 {
 	printf 'format\tgkfeed-postgres-backup-v1\n'
 	printf 'created_utc\t%s\n' "$created_utc"
