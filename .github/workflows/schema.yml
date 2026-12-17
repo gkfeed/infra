@@ -48,3 +48,6 @@ jobs:
         run: |
           make dump
           git diff --exit-code -- db/schema.sql
+      - name: Check retention and backup round trip on disposable databases
+        if: matrix.postgres == '17.10-bookworm'
+        run: checks/item_changes_retention.sh

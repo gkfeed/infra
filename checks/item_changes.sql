@@ -32,6 +32,7 @@ SELECT 'two', 'https://example.invalid/changes-two', 'rss', id
 FROM public.users WHERE name = 'changes-check-two';
 
 SET LOCAL ROLE gkfeed_parser;
+SELECT pg_temp.expect_denied('SELECT * FROM public.item_change_watermarks');
 INSERT INTO public.item (feed_id, title, text, date, link)
 SELECT id, 'first', 'body', '2026-09-27 12:00:00+00', 'https://example.invalid/first'
 FROM public.feed WHERE title = 'one';
@@ -61,6 +62,10 @@ SELECT pg_temp.assert_true(
     'Update was not recorded');
 
 SET LOCAL ROLE gkfeed_api;
+SELECT * FROM public.item_change_watermarks;
+SELECT pg_temp.expect_denied('INSERT INTO public.item_change_watermarks VALUES (1, 1)');
+SELECT pg_temp.expect_denied('UPDATE public.item_change_watermarks SET pruned_through_id = 0');
+SELECT pg_temp.expect_denied('DELETE FROM public.item_change_watermarks');
 SELECT pg_temp.assert_true(
     (SELECT count(*) = 3 FROM public.item_changes), 'API cannot read changes');
 SELECT pg_temp.expect_denied('INSERT INTO public.item_changes (user_id, item_id) VALUES (1, 1)');

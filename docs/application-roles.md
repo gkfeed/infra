@@ -16,6 +16,7 @@ group roles. Their grants follow [parser](../contracts/parser.md) and
 | `refresh_tokens` | None | SELECT, INSERT, DELETE |
 | `browser_sessions` | None | SELECT, INSERT, UPDATE, DELETE |
 | `item_changes` | None | SELECT |
+| `item_change_watermarks` | None | SELECT |
 | `item_id_seq`, `item_hash_id_seq` | USAGE | None |
 | `feed_id_seq` | None | USAGE |
 

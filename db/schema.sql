@@ -146,6 +146,16 @@ CREATE TABLE public.item (
 
 
 --
+-- Name: item_change_watermarks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.item_change_watermarks (
+    user_id integer NOT NULL,
+    pruned_through_id bigint NOT NULL
+);
+
+
+--
 -- Name: item_changes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -304,6 +314,14 @@ ALTER TABLE ONLY public.feed
 
 
 --
+-- Name: item_change_watermarks item_change_watermarks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_change_watermarks
+    ADD CONSTRAINT item_change_watermarks_pkey PRIMARY KEY (user_id);
+
+
+--
 -- Name: item_changes item_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -387,6 +405,13 @@ CREATE INDEX browser_sessions_expires_at_idx ON public.browser_sessions USING bt
 --
 
 CREATE INDEX browser_sessions_user_id_idx ON public.browser_sessions USING btree (user_id);
+
+
+--
+-- Name: item_changes_changed_at_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_changes_changed_at_id_idx ON public.item_changes USING btree (changed_at, id);
 
 
 --
@@ -490,4 +515,6 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260911093048'),
     ('20260927071753'),
     ('20261012101552'),
-    ('20261103072958');
+    ('20261103072958'),
+    ('20261217135116'),
+    ('20261217135151');
