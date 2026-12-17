@@ -42,7 +42,7 @@ BEGIN
     FOREACH table_name IN ARRAY ARRAY[
         'schema_migrations', 'users', 'feed', 'item', 'feed_parser',
         'item_hash', 'webauthn_credentials', 'refresh_tokens',
-        'item_changes', 'browser_sessions'
+        'item_changes', 'browser_sessions', 'item_change_watermarks'
     ] LOOP
         IF NOT has_table_privilege('gkfeed_backup', 'public.' || table_name, 'SELECT')
            OR has_table_privilege(

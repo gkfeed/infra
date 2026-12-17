@@ -140,13 +140,15 @@ docker run --rm --user "$(id -u):$(id -g)" \
 
 # The target already records migrations applied from this repository.
 # Restore domain tables in foreign-key order and leave the registry unchanged.
-expected_tables='public.feed
-public.feed_parser
-public.item
-public.item_hash
-public.refresh_tokens
-public.users
-public.webauthn_credentials'
+tables='users feed item feed_parser item_hash webauthn_credentials refresh_tokens'
+case "$migration_version" in
+    20260911093048) ;;
+    20260927071753) tables="$tables item_changes" ;;
+    20261012101552|20261103072958) tables="$tables item_changes browser_sessions" ;;
+    *) tables="$tables item_changes browser_sessions item_change_watermarks" ;;
+esac
+export LC_ALL=C
+expected_tables=$(for table_name in $tables; do echo "public.$table_name"; done | sort)
 archive_tables=$(awk '
     $4 == "TABLE" && $5 == "DATA" && !($6 == "public" && $7 == "schema_migrations") {
         print $6 "." $7
@@ -159,7 +161,7 @@ if [ "$archive_tables" != "$expected_tables" ]; then
 fi
 
 : >"$restore_toc"
-for table_name in users feed item feed_parser item_hash webauthn_credentials refresh_tokens; do
+for table_name in $tables; do
 	awk -v table_name="$table_name" '
         $4 == "TABLE" && $5 == "DATA" && $6 == "public" && $7 == table_name
     ' "$toc" >>"$restore_toc"
@@ -207,31 +209,34 @@ END
 $$;
 SQL
 
+# Replaying items must not generate a second change history. Disable only
+# the application trigger, keeping FK checks active. Emit COMMIT only after
+# pg_restore succeeds so a broken stream also rolls back the trigger change.
+trigger_sql=
+enable_sql=
+case " $tables " in
+    *" item_changes "*)
+        trigger_sql='ALTER TABLE public.item DISABLE TRIGGER item_change_after_write;'
+        enable_sql='ALTER TABLE public.item ENABLE TRIGGER item_change_after_write;'
+        ;;
+esac
 docker run --rm --network=host -e DATABASE_URL \
-	-e DUMP_FILE="$dump_file" \
-	-v "$dump_dir:/input:ro" \
-	-v "$work_dir:/work:ro" \
-	"$POSTGRES_CLIENT_IMAGE" \
-	sh -ceu 'exec pg_restore \
-        --dbname="$DATABASE_URL" \
-        --data-only \
-        --no-owner \
-        --no-privileges \
-        --exit-on-error \
-        --single-transaction \
-        --use-list=/work/restore.toc \
-        "/input/$DUMP_FILE"'
+    -e DUMP_FILE="$dump_file" -e DISABLE_SQL="$trigger_sql" -e ENABLE_SQL="$enable_sql" \
+    -v "$dump_dir:/input:ro" -v "$work_dir:/work:ro" \
+    "$POSTGRES_CLIENT_IMAGE" \
+    bash -euo pipefail -c '{
+        echo "BEGIN;"
+        echo "$DISABLE_SQL"
+        pg_restore --file=- --data-only --no-owner --no-privileges \
+            --exit-on-error --use-list=/work/restore.toc "/input/$DUMP_FILE" || exit 1
+        echo "$ENABLE_SQL"
+        echo "COMMIT;"
+    } | psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1'
 
-docker run --rm --interactive --network=host -e DATABASE_URL \
-	"$POSTGRES_CLIENT_IMAGE" \
-	sh -ceu 'exec psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1' <<'SQL'
-SELECT 'users' AS table_name, count(*) AS rows FROM public.users
-UNION ALL SELECT 'feed', count(*) FROM public.feed
-UNION ALL SELECT 'item', count(*) FROM public.item
-UNION ALL SELECT 'feed_parser', count(*) FROM public.feed_parser
-UNION ALL SELECT 'item_hash', count(*) FROM public.item_hash
-UNION ALL SELECT 'webauthn_credentials', count(*) FROM public.webauthn_credentials
-UNION ALL SELECT 'refresh_tokens', count(*) FROM public.refresh_tokens;
-SQL
+for table_name in $tables; do
+    echo "SELECT '$table_name' AS table_name, count(*) AS rows FROM public.$table_name;"
+done | docker run --rm --interactive --network=host -e DATABASE_URL \
+    "$POSTGRES_CLIENT_IMAGE" \
+    sh -ceu 'exec psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1'
 
 echo "Restored and verified $manifest"

@@ -66,3 +66,6 @@ production database from this repository.
 
 Follow [the PostgreSQL backup runbook](docs/postgres-backups.ru.md) to install
 the hourly Telegram backup and perform a manual restore.
+
+See [item change retention](docs/item-changes-retention.md) for the operator
+dry run, compatibility gates and optional scheduling.
