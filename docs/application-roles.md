@@ -17,7 +17,9 @@ group roles. Their grants follow [parser](../contracts/parser.md) and
 | `browser_sessions` | None | SELECT, INSERT, UPDATE, DELETE |
 | `item_changes` | None | SELECT |
 | `item_change_watermarks` | None | SELECT |
-| `item_id_seq`, `item_hash_id_seq` | USAGE | None |
+| `feed_poll_state` | SELECT, INSERT, UPDATE of `consecutive_failures`, `last_success_at` | None |
+| `feed_poll_event` | SELECT, INSERT | SELECT |
+| `item_id_seq`, `item_hash_id_seq`, `feed_poll_event_id_seq` | USAGE | None |
 | `feed_id_seq` | None | USAGE |
 
 Migration `20260927071753` adds the `item_changes` read grant to `gkfeed_api`
@@ -91,6 +93,7 @@ make dump
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f checks/application_roles.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f checks/item_changes.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f checks/browser_sessions.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f checks/feed_poll_events.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f checks/backup_role.sql
 python checks/item_changes_concurrency.py
 ```
@@ -116,6 +119,9 @@ earlier transaction to commit.
 The browser session check runs API queries under `gkfeed_api`, verifies digest
 and timestamp constraints, user foreign keys and deletion restrictions, and
 checks expiry, logout, role ownership, and DDL denials.
+
+The feed poll event check covers parser writes, the `kind` constraint, read-only
+API access, and removal of poll rows through a feed cascade.
 
 Validated on disposable PostgreSQL 17.10 with dbmate 2.35.1 through migration
 `20261012101552`. `make status` reported five applied migrations and zero

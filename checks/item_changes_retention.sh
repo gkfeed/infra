@@ -40,6 +40,8 @@ sql "INSERT INTO users (id,name) VALUES (10,'test');
      INSERT INTO browser_sessions VALUES (decode(repeat('ab',32),'hex'),10,now(),now(),now()+interval '1 day');
      INSERT INTO feed (id,title,url,type,user_id) VALUES (10,'feed','url','rss',10);
      INSERT INTO item (feed_id,title,text,date,link) VALUES (10,'news','body',now(),'link');
+     INSERT INTO feed_poll_state VALUES (10,3,NULL);
+     INSERT INTO feed_poll_event (feed_id,kind,feed_title,occurred_at) VALUES (10,'failed','feed',now());
      INSERT INTO item_changes (user_id,item_id,changed_at)
          SELECT 20,i,now()-interval '169 hours' FROM generate_series(1,1001) i;
      INSERT INTO item_changes (user_id,item_id,changed_at) VALUES (30,1,now()-interval '168 hours 30 minutes');
@@ -80,6 +82,8 @@ verify() {
     expect 'SELECT pruned_through_id FROM item_change_watermarks ORDER BY user_id' "$((last-2))"$'\n'"$last"
     expect 'SELECT last_value FROM item_changes_id_seq' "$last"
     expect 'SELECT count(*) FROM browser_sessions' 1
+    expect 'SELECT consecutive_failures FROM feed_poll_state' 3
+    expect 'SELECT kind FROM feed_poll_event' failed
 }
 verify
 docker run --rm --network=host "$image" pg_dump "$DATABASE_URL" --role=gkfeed_backup -Fc -O -x >"$tmp/test.dump"

@@ -42,7 +42,8 @@ BEGIN
     FOREACH table_name IN ARRAY ARRAY[
         'schema_migrations', 'users', 'feed', 'item', 'feed_parser',
         'item_hash', 'webauthn_credentials', 'refresh_tokens',
-        'item_changes', 'browser_sessions', 'item_change_watermarks'
+        'item_changes', 'browser_sessions', 'item_change_watermarks',
+        'feed_poll_state', 'feed_poll_event'
     ] LOOP
         IF NOT has_table_privilege('gkfeed_backup', 'public.' || table_name, 'SELECT')
            OR has_table_privilege(
@@ -55,7 +56,7 @@ BEGIN
 
     FOREACH sequence_name IN ARRAY ARRAY[
         'users_id_seq', 'feed_id_seq', 'item_id_seq', 'item_hash_id_seq',
-        'item_changes_id_seq'
+        'item_changes_id_seq', 'feed_poll_event_id_seq'
     ] LOOP
         IF NOT has_sequence_privilege(
                 'gkfeed_backup', 'public.' || sequence_name, 'SELECT'
@@ -81,11 +82,14 @@ SELECT * FROM public.webauthn_credentials;
 SELECT * FROM public.refresh_tokens;
 SELECT * FROM public.item_changes;
 SELECT * FROM public.browser_sessions;
+SELECT * FROM public.feed_poll_state;
+SELECT * FROM public.feed_poll_event;
 SELECT last_value FROM public.users_id_seq;
 SELECT last_value FROM public.feed_id_seq;
 SELECT last_value FROM public.item_id_seq;
 SELECT last_value FROM public.item_hash_id_seq;
 SELECT last_value FROM public.item_changes_id_seq;
+SELECT last_value FROM public.feed_poll_event_id_seq;
 
 SELECT pg_temp.expect_denied('INSERT INTO public.users (name) VALUES (''forbidden'')');
 SELECT pg_temp.expect_denied('UPDATE public.feed SET title = title');
