@@ -9,7 +9,9 @@ group roles. Their grants follow [parser](../contracts/parser.md) and
 | `schema_migrations` | SELECT | SELECT |
 | `users` | None | SELECT, UPDATE of `hashed_password` |
 | `feed` | SELECT | SELECT, INSERT, DELETE |
-| `item` | SELECT, INSERT | SELECT, DELETE |
+| `item` | SELECT, INSERT | SELECT, INSERT, DELETE |
+| `inbox_deliveries` | None | SELECT, INSERT |
+| `mcp_keys` | None | SELECT, INSERT, DELETE, UPDATE of permissions and last_used_at |
 | `feed_parser` | SELECT, INSERT, UPDATE of `valid_for` | None |
 | `item_hash` | SELECT, INSERT, UPDATE of `feed_id` | None |
 | `webauthn_credentials` | None | SELECT, INSERT, UPDATE, DELETE |
@@ -17,7 +19,8 @@ group roles. Their grants follow [parser](../contracts/parser.md) and
 | `browser_sessions` | None | SELECT, INSERT, UPDATE, DELETE |
 | `item_changes` | None | SELECT |
 | `item_change_watermarks` | None | SELECT |
-| `item_id_seq`, `item_hash_id_seq` | USAGE | None |
+| `item_id_seq` | USAGE | USAGE |
+| `item_hash_id_seq` | USAGE | None |
 | `feed_id_seq` | None | USAGE |
 
 Migration `20260927071753` adds the `item_changes` read grant to `gkfeed_api`

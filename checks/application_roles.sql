@@ -25,6 +25,9 @@ UPDATE public.users SET hashed_password = NULL WHERE id = :user_id;
 INSERT INTO public.feed (title, url, type, user_id)
 VALUES ('smoke', 'https://example.invalid/i05', 'rss', :user_id)
 RETURNING id AS feed_id \gset
+INSERT INTO public.item (feed_id, title, text, date, link)
+VALUES (:feed_id, 'inbox', '', now(), '') RETURNING id AS received_id \gset
+DELETE FROM public.item WHERE id = :received_id;
 INSERT INTO public.webauthn_credentials (id, user_id, credential)
 VALUES ('\x0105', :user_id, '{}');
 SELECT * FROM public.webauthn_credentials WHERE id = '\x0105';
@@ -72,7 +75,7 @@ SET LOCAL ROLE gkfeed_api;
 DELETE FROM public.item WHERE id = :item_id RETURNING id;
 -- Feed deletion must also remove parser-owned rows without direct grants.
 DELETE FROM public.feed WHERE id = :feed_id RETURNING id;
-SELECT pg_temp.expect_denied('INSERT INTO public.item DEFAULT VALUES');
+SELECT pg_temp.expect_denied('UPDATE public.mcp_keys SET digest = digest');
 SELECT pg_temp.expect_denied('UPDATE public.item SET title = title');
 SELECT pg_temp.expect_denied('UPDATE public.feed SET title = title');
 SELECT pg_temp.expect_denied('INSERT INTO public.users DEFAULT VALUES');
@@ -81,7 +84,7 @@ SELECT pg_temp.expect_denied('UPDATE public.users SET name = name');
 SELECT pg_temp.expect_denied('UPDATE public.refresh_tokens SET expires_at = now()');
 SELECT pg_temp.expect_denied('SELECT * FROM public.feed_parser');
 SELECT pg_temp.expect_denied('SELECT * FROM public.item_hash');
-SELECT pg_temp.expect_denied('SELECT nextval(''public.item_id_seq'')');
+SELECT pg_temp.expect_denied('SELECT setval(''public.item_id_seq'', 1)');
 SELECT pg_temp.expect_denied('SELECT nextval(''public.users_id_seq'')');
 SELECT pg_temp.expect_denied('SELECT setval(''public.feed_id_seq'', 1)');
 
@@ -106,7 +109,7 @@ BEGIN
         PERFORM pg_temp.expect_denied('UPDATE public.schema_migrations SET version = version');
         PERFORM pg_temp.expect_denied('DELETE FROM public.schema_migrations');
         FOREACH table_name IN ARRAY ARRAY['users', 'feed', 'item', 'feed_parser',
-            'item_hash', 'webauthn_credentials', 'refresh_tokens', 'schema_migrations'] LOOP
+            'item_hash', 'webauthn_credentials', 'refresh_tokens', 'schema_migrations', 'mcp_keys', 'inbox_deliveries'] LOOP
             PERFORM pg_temp.expect_denied(format('ALTER TABLE public.%I ADD COLUMN forbidden integer', table_name));
             PERFORM pg_temp.expect_denied(format('DROP TABLE public.%I CASCADE', table_name));
             PERFORM pg_temp.expect_denied(format('TRUNCATE public.%I CASCADE', table_name));

@@ -6,7 +6,7 @@ Target API contract approved on 2026-09-04.
 | --- | --- | --- | --- | --- |
 | `users` | `id`, `name`, nullable `hashed_password` | Read; update password hash | API | PK `id`; unique `name` |
 | `feed` | `id`, `title`, `url`, `type`, `user_id` | Read, insert, delete | API | PK `id`; FK `user_id -> users.id`; unique `(user_id, url, type)` |
-| `item` | `id`, `feed_id`, `title`, `text`, `date`, `link` | Read and delete | Shared: Parser creates, API deletes | PK `id`; FK `feed_id -> feed.id ON DELETE CASCADE` |
+| `item` | `id`, `feed_id`, `title`, `text`, `date`, `link` | Read, insert and delete | Parser creates items, API delivers Inbox copies and deletes items | PK `id`; FK `feed_id -> feed.id ON DELETE CASCADE` |
 | `webauthn_credentials` | `id`, `user_id`, `credential`, `name`, `created_at`, `last_used_at` | Read, insert, update, delete | API | PK `id`; FK `user_id -> users.id` |
 | `refresh_tokens` | `id`, `user_id`, `expires_at`, `created_at` | Read, insert, delete | API | PK `id`; FK `user_id -> users.id` |
 | `browser_sessions` | `token_hash`, `user_id`, `created_at`, `last_seen_at`, `expires_at` | Read, insert, update, delete | API | PK `token_hash`; FK `user_id -> users.id ON DELETE RESTRICT`; indexes `user_id`, `expires_at` |
