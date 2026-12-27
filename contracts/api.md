@@ -73,3 +73,10 @@ snapshot use the greater of the user's watermark and highest visible
 change ID (zero if absent), even when all events have been pruned. Preserve
 that sequence for continuation checks. Never infer expiry from age or ID gaps.
 See [operator rollout](../docs/item-changes-retention.md).
+
+## MCP keys
+
+Migration `20261227145427` adds `public.mcp_keys`. The API can select, insert
+and delete keys and update only permissions and last use. Each row belongs to
+one user and stores only the SHA-256 digest of a random bearer credential.
+Deleting the key revokes access. A null expiration means no expiry.
