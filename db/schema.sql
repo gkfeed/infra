@@ -132,6 +132,22 @@ CREATE TABLE public.feed_parser (
 
 
 --
+-- Name: inbox_deliveries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inbox_deliveries (
+    id uuid NOT NULL,
+    sender_user_id integer NOT NULL,
+    feed_id integer NOT NULL,
+    item_id integer NOT NULL,
+    note text,
+    idempotency_key text NOT NULL,
+    request_hash text NOT NULL,
+    created_at timestamp with time zone NOT NULL
+);
+
+
+--
 -- Name: item; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -333,6 +349,30 @@ ALTER TABLE ONLY public.feed
 
 
 --
+-- Name: inbox_deliveries inbox_deliveries_item_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inbox_deliveries
+    ADD CONSTRAINT inbox_deliveries_item_id_key UNIQUE (item_id);
+
+
+--
+-- Name: inbox_deliveries inbox_deliveries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inbox_deliveries
+    ADD CONSTRAINT inbox_deliveries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inbox_deliveries inbox_deliveries_sender_user_id_idempotency_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inbox_deliveries
+    ADD CONSTRAINT inbox_deliveries_sender_user_id_idempotency_key_key UNIQUE (sender_user_id, idempotency_key);
+
+
+--
 -- Name: item_change_watermarks item_change_watermarks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -443,6 +483,13 @@ CREATE INDEX browser_sessions_user_id_idx ON public.browser_sessions USING btree
 
 
 --
+-- Name: inbox_deliveries_feed_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX inbox_deliveries_feed_id_idx ON public.inbox_deliveries USING btree (feed_id);
+
+
+--
 -- Name: item_changes_changed_at_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -509,6 +556,22 @@ ALTER TABLE ONLY public.feed
 
 
 --
+-- Name: inbox_deliveries inbox_deliveries_feed_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inbox_deliveries
+    ADD CONSTRAINT inbox_deliveries_feed_id_fkey FOREIGN KEY (feed_id) REFERENCES public.feed(id);
+
+
+--
+-- Name: inbox_deliveries inbox_deliveries_sender_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inbox_deliveries
+    ADD CONSTRAINT inbox_deliveries_sender_user_id_fkey FOREIGN KEY (sender_user_id) REFERENCES public.users(id);
+
+
+--
 -- Name: item item_feed_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -568,4 +631,6 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261103072958'),
     ('20261217135116'),
     ('20261217135151'),
-    ('20261227145427');
+    ('20261227145427'),
+    ('20261227153627'),
+    ('20261227153628');
