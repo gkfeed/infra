@@ -38,7 +38,9 @@ for check in checks/{backup_role,item_changes}.sql; do
 done
 sql "INSERT INTO users (id,name) VALUES (10,'test');
      INSERT INTO browser_sessions VALUES (decode(repeat('ab',32),'hex'),10,now(),now(),now()+interval '1 day');
+     INSERT INTO mcp_keys(id,user_id,name,digest,can_read,can_write,can_delete) VALUES (gen_random_uuid(),10,'test','test-digest',true,false,false);
      INSERT INTO feed (id,title,url,type,user_id) VALUES (10,'feed','url','rss',10);
+     INSERT INTO inbox_deliveries(id,sender_user_id,feed_id,item_id,idempotency_key,request_hash,created_at) VALUES (gen_random_uuid(),10,10,1,'test','test-hash',now());
      INSERT INTO item (feed_id,title,text,date,link) VALUES (10,'news','body',now(),'link');
      INSERT INTO item_changes (user_id,item_id,changed_at)
          SELECT 20,i,now()-interval '169 hours' FROM generate_series(1,1001) i;
@@ -80,6 +82,8 @@ verify() {
     expect 'SELECT pruned_through_id FROM item_change_watermarks ORDER BY user_id' "$((last-2))"$'\n'"$last"
     expect 'SELECT last_value FROM item_changes_id_seq' "$last"
     expect 'SELECT count(*) FROM browser_sessions' 1
+    expect "SELECT count(*) FROM mcp_keys WHERE can_read AND NOT can_write AND NOT can_delete" 1
+    expect "SELECT count(*) FROM inbox_deliveries WHERE item_id=1" 1
 }
 verify
 docker run --rm --network=host "$image" pg_dump "$DATABASE_URL" --role=gkfeed_backup -Fc -O -x >"$tmp/test.dump"

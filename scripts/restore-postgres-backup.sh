@@ -145,7 +145,9 @@ case "$migration_version" in
     20260911093048) ;;
     20260927071753) tables="$tables item_changes" ;;
     20261012101552|20261103072958) tables="$tables item_changes browser_sessions" ;;
-    *) tables="$tables item_changes browser_sessions item_change_watermarks" ;;
+    20261217135116|20261217135151) tables="$tables item_changes browser_sessions item_change_watermarks" ;;
+    20261227145427|20261227153627) tables="$tables item_changes browser_sessions item_change_watermarks mcp_keys" ;;
+    *) tables="$tables item_changes browser_sessions item_change_watermarks mcp_keys inbox_deliveries" ;;
 esac
 export LC_ALL=C
 expected_tables=$(for table_name in $tables; do echo "public.$table_name"; done | sort)

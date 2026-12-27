@@ -6,7 +6,7 @@ Target API contract approved on 2026-09-04.
 | --- | --- | --- | --- | --- |
 | `users` | `id`, `name`, nullable `hashed_password` | Read; update password hash | API | PK `id`; unique `name` |
 | `feed` | `id`, `title`, `url`, `type`, `user_id` | Read, insert, delete | API | PK `id`; FK `user_id -> users.id`; unique `(user_id, url, type)` |
-| `item` | `id`, `feed_id`, `title`, `text`, `date`, `link` | Read and delete | Shared: Parser creates, API deletes | PK `id`; FK `feed_id -> feed.id ON DELETE CASCADE` |
+| `item` | `id`, `feed_id`, `title`, `text`, `date`, `link` | Read, insert and delete | Parser creates items, API delivers Inbox copies and deletes items | PK `id`; FK `feed_id -> feed.id ON DELETE CASCADE` |
 | `webauthn_credentials` | `id`, `user_id`, `credential`, `name`, `created_at`, `last_used_at` | Read, insert, update, delete | API | PK `id`; FK `user_id -> users.id` |
 | `refresh_tokens` | `id`, `user_id`, `expires_at`, `created_at` | Read, insert, delete | API | PK `id`; FK `user_id -> users.id` |
 | `browser_sessions` | `token_hash`, `user_id`, `created_at`, `last_seen_at`, `expires_at` | Read, insert, update, delete | API | PK `token_hash`; FK `user_id -> users.id ON DELETE RESTRICT`; indexes `user_id`, `expires_at` |
@@ -73,3 +73,21 @@ snapshot use the greater of the user's watermark and highest visible
 change ID (zero if absent), even when all events have been pruned. Preserve
 that sequence for continuation checks. Never infer expiry from age or ID gaps.
 See [operator rollout](../docs/item-changes-retention.md).
+
+## MCP keys
+
+Migration `20261227145427` adds `public.mcp_keys`. The API can select, insert
+and delete keys and update only permissions and last use. Each row belongs to
+one user and stores only the SHA-256 digest of a random bearer credential.
+Deleting the key revokes access. A null expiration means no expiry.
+
+Migration `20261227153627` grants the backup role read access to MCP keys,
+including digests. Raw bearer keys are never stored.
+
+## Inbox deliveries
+
+Migration `20261227153628` provides the Inbox contract required at API startup.
+The API can read and insert deliveries and insert received items using
+`item_id_seq`. A delivery retains the unique sender/idempotency key pair
+after its item is deleted so retries cannot recreate the item. The backup
+role has SELECT access to deliveries.
