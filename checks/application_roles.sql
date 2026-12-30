@@ -25,6 +25,8 @@ UPDATE public.users SET hashed_password = NULL WHERE id = :user_id;
 INSERT INTO public.feed (title, url, type, user_id)
 VALUES ('smoke', 'https://example.invalid/i05', 'rss', :user_id)
 RETURNING id AS feed_id \gset
+UPDATE public.feed SET url = 'https://example.invalid/i05-renamed', title = 'renamed'
+WHERE id = :feed_id;
 INSERT INTO public.item (feed_id, title, text, date, link)
 VALUES (:feed_id, 'inbox', '', now(), '') RETURNING id AS received_id \gset
 DELETE FROM public.item WHERE id = :received_id;
@@ -60,6 +62,7 @@ SELECT pg_temp.expect_denied('DELETE FROM public.item');
 SELECT pg_temp.expect_denied('UPDATE public.item SET title = title');
 SELECT pg_temp.expect_denied('INSERT INTO public.feed DEFAULT VALUES');
 SELECT pg_temp.expect_denied('UPDATE public.feed SET title = title');
+SELECT pg_temp.expect_denied('UPDATE public.feed SET url = url');
 SELECT pg_temp.expect_denied('DELETE FROM public.feed');
 SELECT pg_temp.expect_denied('DELETE FROM public.feed_parser');
 SELECT pg_temp.expect_denied('UPDATE public.feed_parser SET feed_id = feed_id');
@@ -77,7 +80,9 @@ DELETE FROM public.item WHERE id = :item_id RETURNING id;
 DELETE FROM public.feed WHERE id = :feed_id RETURNING id;
 SELECT pg_temp.expect_denied('UPDATE public.mcp_keys SET digest = digest');
 SELECT pg_temp.expect_denied('UPDATE public.item SET title = title');
-SELECT pg_temp.expect_denied('UPDATE public.feed SET title = title');
+SELECT pg_temp.expect_denied('UPDATE public.feed SET id = id');
+SELECT pg_temp.expect_denied('UPDATE public.feed SET type = type');
+SELECT pg_temp.expect_denied('UPDATE public.feed SET user_id = user_id');
 SELECT pg_temp.expect_denied('INSERT INTO public.users DEFAULT VALUES');
 SELECT pg_temp.expect_denied('DELETE FROM public.users');
 SELECT pg_temp.expect_denied('UPDATE public.users SET name = name');

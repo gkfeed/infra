@@ -5,7 +5,7 @@ Target API contract approved on 2026-09-04.
 | Table | Columns | API access | Owner | Keys |
 | --- | --- | --- | --- | --- |
 | `users` | `id`, `name`, nullable `hashed_password` | Read; update password hash | API | PK `id`; unique `name` |
-| `feed` | `id`, `title`, `url`, `type`, `user_id` | Read, insert, delete | API | PK `id`; FK `user_id -> users.id`; unique `(user_id, url, type)` |
+| `feed` | `id`, `title`, `url`, `type`, `user_id` | Read, insert, delete; update `url` and `title` | API | PK `id`; FK `user_id -> users.id`; unique `(user_id, url, type)` |
 | `item` | `id`, `feed_id`, `title`, `text`, `date`, `link` | Read, insert and delete | Parser creates items, API delivers Inbox copies and deletes items | PK `id`; FK `feed_id -> feed.id ON DELETE CASCADE` |
 | `webauthn_credentials` | `id`, `user_id`, `credential`, `name`, `created_at`, `last_used_at` | Read, insert, update, delete | API | PK `id`; FK `user_id -> users.id` |
 | `refresh_tokens` | `id`, `user_id`, `expires_at`, `created_at` | Read, insert, delete | API | PK `id`; FK `user_id -> users.id` |
@@ -55,6 +55,19 @@ Triggers record direct item deletion and deletion through a feed cascade. The
 database holds a transaction advisory lock per user before allocating change
 IDs, so committed changes for one user appear in ID order. The API has only
 `SELECT` on this table and no access to its identity sequence.
+
+## Feed updates
+
+Migration `20261230180407` lets the API update only `feed.url` and
+`feed.title`. `PATCH /v2/feeds/{id}` requires this migration. The API cannot
+update `id`, `type`, or `user_id`. The update keeps the feed ID, so items,
+`item_hash`, and parser state stay attached. Changing `url` to one the user
+already has under the same type violates the unique `(user_id, url, type)`
+constraint.
+
+Updating a feed writes no `item_changes` row. Item payloads refer to the feed
+only by `FeedID`, so existing payloads stay correct. Clients must read the feed
+again to see its new `url` or `title`.
 
 ## Cursor expiry
 

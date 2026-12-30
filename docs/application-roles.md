@@ -8,7 +8,7 @@ group roles. Their grants follow [parser](../contracts/parser.md) and
 | --- | --- | --- |
 | `schema_migrations` | SELECT | SELECT |
 | `users` | None | SELECT, UPDATE of `hashed_password` |
-| `feed` | SELECT | SELECT, INSERT, DELETE |
+| `feed` | SELECT | SELECT, INSERT, DELETE, UPDATE of `url` and `title` |
 | `item` | SELECT, INSERT | SELECT, INSERT, DELETE |
 | `inbox_deliveries` | None | SELECT, INSERT |
 | `mcp_keys` | None | SELECT, INSERT, DELETE, UPDATE of permissions and last_used_at |
@@ -33,6 +33,10 @@ Migration `20261012101552` adds browser sessions. The API needs `UPDATE` to
 renew activity; its `refresh_tokens` privileges remain SELECT, INSERT, DELETE.
 The backup role receives SELECT on `browser_sessions`. The table adds no
 sequence, and neither application role owns it.
+
+Migration `20261230180407` grants the API `UPDATE` of `url` and `title` on
+`feed`. The API cannot update `id`, `type`, or `user_id`. The parser still only
+reads `feed`.
 
 Both roles have USAGE on `public`. Sequence USAGE permits generated IDs but
 not `setval`. User provisioning remains an operator responsibility, so neither
